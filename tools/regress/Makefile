@@ -2,9 +2,10 @@
 #
 #   make run ROM=path/to/LvR.gba [ALLOW_FB=1] [ALLOW_LOAD=1] [VERBOSE=1]
 #
-# Replays every inputs/*.inputs scenario on reference/LvR.gba and on ROM,
-# then compares the per-frame traces (see compare.py). Reference traces are
-# cached in out/ref and rebuilt when the reference ROM or a scenario changes.
+# Replays every inputs/*.inputs scenario on REF (default: reference/LvR.gba,
+# the 2017 release) and on ROM, then compares the per-frame traces (see
+# compare.py). Reference traces are cached per reference ROM (by checksum) in
+# out/ref-<sum> and rebuilt when a scenario or the replay tool changes.
 
 ROOT      := $(abspath ../..)
 MGBA      := $(ROOT)/.toolchain/mgba
@@ -17,8 +18,10 @@ ifeq ($(UNAME),Darwin)
   SYSLIBS := -framework CoreFoundation
 endif
 
+REFSUM    := $(shell shasum $(REF) 2>/dev/null | cut -c1-12)
+REFDIR    := out/ref-$(REFSUM)
 INPUTS    := $(wildcard inputs/*.inputs)
-REFTRACES := $(patsubst inputs/%.inputs,out/ref/%.trace,$(INPUTS))
+REFTRACES := $(patsubst inputs/%.inputs,$(REFDIR)/%.trace,$(INPUTS))
 
 .PHONY: run clean
 
@@ -28,16 +31,16 @@ replay: replay.c $(MGBA)/lib/libmgba.a
 $(MGBA)/lib/libmgba.a:
 	$(error libmgba not found. Run scripts/setup.sh --regress first)
 
-out/ref/%.trace: inputs/%.inputs $(REF) replay
-	@mkdir -p out/ref
+$(REFDIR)/%.trace: inputs/%.inputs replay
+	@mkdir -p $(REFDIR)
 	@./replay $(REF) $< $@
 
 run: replay $(REFTRACES)
 	@mkdir -p out/cand
 	@rm -f out/cand/*.trace out/cand/*.align
-	@ls inputs/*.inputs | xargs -P $(JOBS) -I{} sh -c \
-		'n=$$(basename {} .inputs); ./replay "$(ROM)" {} out/cand/$$n.trace --align out/ref/$$n.trace'
-	@python3 compare.py out/ref out/cand $(if $(ALLOW_FB),--allow-fb) $(if $(ALLOW_LOAD),--allow-load) $(if $(VERBOSE),--verbose)
+	@ls inputs/*.inputs | xargs -P $(JOBS) -n 1 sh -c \
+		'n=$$(basename "$$1" .inputs); ./replay "$$0" "$$1" out/cand/$$n.trace --align $(REFDIR)/$$n.trace' "$(ROM)"
+	@python3 compare.py $(REFDIR) out/cand $(if $(ALLOW_FB),--allow-fb) $(if $(ALLOW_LOAD),--allow-load) $(if $(VERBOSE),--verbose)
 
 clean:
 	rm -rf out replay

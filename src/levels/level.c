@@ -35,8 +35,12 @@ void level_load(const LevelGraphics *gfx, const FontSetup *fonts, int fontCount)
     hud_load_fonts(fonts, fontCount);
 }
 
+/* The clock's start value; "START!" shows on its first tick. */
+static unsigned int clockStart;
+
 void level_start(unsigned int seconds)
 {
+    clockStart = seconds;
     frame = 0;
     timer = seconds;
     screenX = 0;
@@ -64,9 +68,18 @@ void level_tick_clock(int clockY, int startY, u16 startFont)
         siprintf(hudStrings[HUD_TIMER], "%02d", timer);
         se_puts(112, clockY, hudStrings[HUD_TIMER], FONT_WHITE_BLACK);
 
-        if (timer == 29) se_puts(96, startY, "START!", startFont);
+        if (timer == clockStart - 1) se_puts(96, startY, "START!", startFont);
         else se_clrs(96, startY, "START!", startFont);
     }
+}
+
+void level_stop_clock(int clockY, int startY, u16 startFont)
+{
+    timer = 0;
+    se_clrs(112, clockY, hudStrings[HUD_TIMER], FONT_WHITE_BLACK);
+    siprintf(hudStrings[HUD_TIMER], "%02d", 0);
+    se_puts(112, clockY, hudStrings[HUD_TIMER], FONT_WHITE_BLACK);
+    se_clrs(96, startY, "START!", startFont);
 }
 
 static void step_toward(int *value, int target)

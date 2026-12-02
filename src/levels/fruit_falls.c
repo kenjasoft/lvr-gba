@@ -19,6 +19,7 @@
 #define GROUND_Y 104       /* players' y while running */
 #define CATCH_Y 88         /* fruit at or below this can be caught */
 #define FRUIT_LAND_Y 96
+#define NOTE_GAP 8         /* frames between two notes, as in the jingles */
 
 typedef struct {
     OBJ_ATTR *objAttr;
@@ -30,6 +31,7 @@ typedef struct {
     unsigned int speed;        /* fall step mask: 1 = every 2nd frame, 3 = every 4th */
     int timer;                 /* -20..0 hang, 1..20 shake, then fall */
     bool hasLanded;            /* caught or hit the ground */
+    bool blinkHidden;          /* on the ground: hidden in this half of the blink */
 } Fruit;
 
 static const LevelGraphics graphics = {
@@ -39,6 +41,9 @@ static const LevelGraphics graphics = {
     level1SpriteTiles, level1SpriteTilesLen,
     level1SpritePal, level1SpritePalLen,
 };
+
+/* After a shared catch: frames until Ruby's catch sound plays (0 = none). */
+static unsigned int rubySoundDelay;
 
 static void initFruit(Fruit *fruit, OBJ_ATTR *objAttr, unsigned int x, unsigned int y, unsigned int startFrame)
 {
@@ -51,6 +56,7 @@ static void initFruit(Fruit *fruit, OBJ_ATTR *objAttr, unsigned int x, unsigned 
     fruit->timer = -20;
     fruit->speed = ((getRan(1) & 1) == 0 ? 1 : 3);
     fruit->hasLanded = false;
+    fruit->blinkHidden = false;
 }
 
 static void updateFruit(Fruit *fruit)
@@ -61,7 +67,6 @@ static void updateFruit(Fruit *fruit)
         return;
     }
 
-    bool hide = false;
     if (timer > 0 && timer <= 29) {
         if (fruit->timer > 0) {
             if (fruit->timer <= 20) {
@@ -71,16 +76,25 @@ static void updateFruit(Fruit *fruit)
                 /* Fall; a player under it catches it. */
                 if (fruit->y == fruit->originY) fruit->x = fruit->originX;
                 if (fruit->y >= CATCH_Y) {
+                    /* Whoever is under it catches it. If both are, the
+                     * closer player gets it; at the same distance, both do. */
+                    bool under[2];
+                    int distance[2];
                     for (unsigned int i = 0; i <= 1; ++i) {
-                        if (fruit->x <= (players[i].x + 12) && players[i].x <= (fruit->x + 12)) {
-                            ++players[i].score;
-                            players[i].hitTimer = 60;
-                            hud_set_score(i, 136, players[i].score);
-                            fruit->hasLanded = true;
-                            fruit->timer = 80;
-                            sfx_player(i, 2);
-                            break;
-                        }
+                        under[i] = fruit->x <= (players[i].x + 12) && players[i].x <= (fruit->x + 12);
+                        distance[i] = ABS((int)fruit->x - players[i].x);
+                    }
+                    bool shared = under[LAPIS] && under[RUBY] && distance[LAPIS] == distance[RUBY];
+                    for (unsigned int i = 0; i <= 1; ++i) {
+                        if (!under[i] || (under[!i] && distance[!i] < distance[i])) continue;
+                        ++players[i].score;
+                        players[i].hitTimer = 60;
+                        hud_set_score(i, 136, players[i].score);
+                        fruit->hasLanded = true;
+                        fruit->timer = 80;
+                        /* Both catch: Lapis's sound now, Ruby's right after. */
+                        if (shared && i == RUBY) rubySoundDelay = NOTE_GAP;
+                        else sfx_player(i, 2);
                     }
                 }
                 if (!fruit->hasLanded && (frame & fruit->speed) == 0) ++fruit->y;
@@ -90,7 +104,7 @@ static void updateFruit(Fruit *fruit)
                 fruit->hasLanded = true;
             } else if (fruit->y >= FRUIT_LAND_Y && fruit->y <= 104) {
                 if (fruit->y < 104 && (frame & fruit->speed) == 0) ++fruit->y;
-                if ((frame & 3) == 0) hide = !hide;
+                if ((frame & 3) == 0) fruit->blinkHidden = !fruit->blinkHidden;
             }
         }
         ++fruit->timer;
@@ -102,9 +116,9 @@ static void updateFruit(Fruit *fruit)
 
     if (!fruit->hasLanded) return;
     if (fruit->timer > 20 && fruit->timer < 80) {
-        /* On the ground: flicker. */
-        fruit->objAttr->attr0 = (hide ? fruit->objAttr->attr0 | ATTR0_HIDE : fruit->objAttr->attr0 & ~ATTR0_HIDE);
-    } else if (fruit->timer >= 80 && fruit->timer < 110 && (fruit->objAttr->attr0 & ATTR0_HIDE) == 0) {
+        /* On the ground: blink, 4 frames on and 4 frames off. */
+        if (fruit->blinkHidden) fruit->objAttr->attr0 |= ATTR0_HIDE;
+    } else if (fruit->timer >= 80 && fruit->timer < 110) {
         /* Caught: drop into the player's hands, then vanish. */
         if (fruit->y >= CATCH_Y && fruit->y < 92) ++fruit->y;
         else fruit->objAttr->attr0 |= ATTR0_HIDE;
@@ -190,6 +204,7 @@ int level1(void)
     initFruit(&fruits[5], &oamBuffer[7], 223, 4, APPLE_IDLE);
 
     level_start(30);
+    rubySoundDelay = 0;
     siprintf(hudStrings[HUD_TIMER], "%02d", 30);
     siprintf(hudStrings[LAPIS], "L%3d", 0);
     siprintf(hudStrings[RUBY], "R%3d", 0);
@@ -205,6 +220,7 @@ int level1(void)
                 se_puts(160, 136, hudStrings[RUBY], FONT_RED_GREEN);
             }
 
+            if (rubySoundDelay > 0 && --rubySoundDelay == 0) sfx_player(RUBY, 2);
             for (unsigned int i = 0; i < FRUIT_COUNT; ++i) updateFruit(&fruits[i]);
             updatePlayers();
             oam_copy(oam_mem, oamBuffer, 128);

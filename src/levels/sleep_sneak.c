@@ -70,19 +70,30 @@ static unsigned int random_sleep_limit(void)
 /* Throw "Shhhhh!" at a player who moved. Returns true when it hits them. */
 static bool throw_shush(unsigned int *textX, int textY, const Player *target)
 {
-    se_clrs(*textX, textY, "Shhhhh!", FONT_PURPLE_HAZEL);
+    text_clrs_clipped(*textX, textY, "Shhhhh!", FONT_PURPLE_HAZEL);
     if (*textX - 4 > target->x + 12) {
         *textX -= 4;
-        se_puts(*textX, textY, "Shhhhh!", FONT_PURPLE_HAZEL);
-        se_puts(0, textY + 8, "    ", FONT_PURPLE_HAZEL);   /* hide text that ran onto the next row */
+        text_puts_clipped(*textX, textY, "Shhhhh!", FONT_PURPLE_HAZEL);
         return false;
     }
     return true;
 }
 
+static bool game_over(void)
+{
+    return players[LAPIS].score >= GOAL_X || players[RUBY].score >= GOAL_X;
+}
+
+/* Will updateSleepy() take its "awake and watching" branch this frame? */
+static bool guard_awake(const Sleepy *s)
+{
+    if (s->y > 90 || game_over()) return false;
+    return s->timer2 == s->sleepLimit || (s->timer < 0 && s->timer2 >= 0);
+}
+
 static void updateSleepy(Sleepy *s)
 {
-    bool gameOver = players[LAPIS].score >= GOAL_X || players[RUBY].score >= GOAL_X;
+    bool gameOver = game_over();
 
     if (s->y > 90) {
         /* Intro: rise into place. */
@@ -163,7 +174,8 @@ static int progress_percent(const Player *p)
     return ((p->x * 200) + 224) / 448;
 }
 
-static void updatePlayers(void)
+/* guardAwake: a press now gets the player caught and does not move them. */
+static void updatePlayers(bool guardAwake)
 {
     if (players[LAPIS].score < GOAL_X && players[RUBY].score < GOAL_X) {
         for (unsigned int i = 0; i <= 1; ++i) {
@@ -173,7 +185,7 @@ static void updatePlayers(void)
             if (p->hitTimer == 0) {
                 /* Each press is one step. */
                 if (keyEnable && key_hit(lapis ? KEY_L : KEY_R)) {
-                    p->dx = 2;
+                    p->dx = guardAwake ? 0 : 2;
                     sfx_player(i, -2);
                 } else {
                     p->dx = 0;
@@ -185,7 +197,9 @@ static void updatePlayers(void)
                 p->cursorFrame = ANIMATE(p->cursorFrame, 31);
                 if (p->dx > 0) hud_set_score(i, SCORE_Y, progress_percent(p));
 
-                /* Intro: walk up from below the screen. */
+                /* Intro: walk up from below the screen. This runs once per
+                 * player, so both players rise 8 pixels per frame, the same
+                 * speed as the other levels' intros. */
                 if ((players[LAPIS].y > LAPIS_WALK_Y || players[RUBY].y > RUBY_WALK_Y) && screenX == SCROLL_END) {
                     if (players[LAPIS].y > LAPIS_WALK_Y) players[LAPIS].y -= 4;
                     if (players[RUBY].y > RUBY_WALK_Y) players[RUBY].y -= 4;
@@ -247,7 +261,7 @@ int level2(void)
         if (frame > 20 && level_scrolled_in()) {
             if (keyEnable) key_poll();
 
-            updatePlayers();
+            updatePlayers(guard_awake(&s));
             updateSleepy(&s);
             oam_copy(oam_mem, oamBuffer, 128);
 
