@@ -2,183 +2,281 @@
 
 ![LvR screenshot](readme-assets/lvr-screenshot.png)
 
-A two-player minigame compilation for the Game Boy Advance, developed using the
-[Tonc](https://www.coranac.com/tonc/text/) GBA development library.
+A two-player minigame compilation for the Game Boy Advance, written in C with the
+[Tonc](https://www.coranac.com/tonc/text/) GBA library.
 
 ---
 
 ## Concept
 
-LvR is a same-console two-player game. Both players hold the **same GBA** — player 1
-grips the left side and uses the **L button**, while player 2 grips the right side and
-uses the **R button**. No link cable required.
+LvR ("L versus R") is a same-console two-player game. Both players hold the **same
+GBA**. Player 1 (Lapis, blue) grips the left side and uses the **L button**. Player 2
+(Ruby, red) grips the right side and uses the **R button**. No link cable required.
 
 ---
 
 ## Minigames
 
 ### 1. Fruit Falls
-Fruit drops from trees at the top of the screen. Players run back and forth to catch
-it. Whoever catches the most fruit in 30 seconds wins. Hold L/R to advance toward the
-center; release to retreat toward your edge.
+Fruit shakes loose from the trees and falls. Hold your button to run toward the
+center; release it to run back to your edge. Catch a fruit by standing under it.
+Whoever catches the most fruit in 30 seconds wins.
 
 ### 2. Sleep Sneak
-A sleeping character patrols the street. Players must tiptoe past without waking them
-up. Mash your button to tiptoe forward — but if the sleeper stirs and catches you,
-you get pushed back. First player to reach the end of the street wins.
+Sneak down the street past a sleeping bad guy. Each press of your button is one
+tiptoe step. From time to time he wakes up: the "zzz" disappears and he shakes. Press
+your button while he is awake and he stands up, shushes you, and pushes you back.
+The first player to reach the end of the street wins.
 
 ### 3. Jewel Jaunt
-Players rappel down into a vault on ropes and snatch gems as they pass. Hold your
-button to climb; release to descend. Whoever steals the most jewels wins.
+Both players hang from the ceiling of a vault. Hold your button to move along the
+ceiling toward the center; release it to drop down on your rope. Touch a blinking
+jewel on the way down to grab it. You then climb back up and return to your corner.
+Whoever steals the most jewels in 30 seconds wins.
 
 ### 4. Raft Rumble
-Both players share a raft on the water. Mash your button to shove your opponent
-toward the edge. Whoever gets knocked off the raft loses the round.
+Both players stand on a raft. Mash your button to step toward the center. When the
+two players meet, both bounce back toward the edges. The raft gets smaller twice
+during the round. Whoever falls off loses.
 
 ### 5. Tome Tosser
-Players assist librarians in shelving books. Hold your button to back up and create
-throwing distance; release to toss a book to your librarian. Whoever passes off the
-most books in 30 seconds wins.
+Each player has a librarian who paces up and down a shelf. Hold your button to back
+away; release it to throw a book. The farther back you stand, the higher the throw.
+Whoever passes off the most books in 30 seconds wins.
 
 ---
 
 ## Game Modes
 
 ### Level Select
-Choose any of the five minigames to play as a one-off match.
+Play any of the five minigames as a single match. After the match, choose **YES!**
+to play it again or **NO** to go back to the title screen.
 
 ### Tournament
-Play a randomized best-of-five series across all five minigames. The game tracks
-scores across rounds and announces the overall winner once one player reaches 3 wins.
-Match order is randomized from a preset table each tournament.
+Play the five minigames in one of ten preset orders, chosen at random. The winner of
+each minigame gets a point; on a tie, both players get a point. The first player to
+3 points wins the tournament. If both players reach 3 points in the same minigame,
+the tournament ends in a tie.
 
 ---
 
 ## Controls
 
-| Input | Action |
-|-------|--------|
-| **L** | Player 1 action |
-| **R** | Player 2 action |
-| **START** | Confirm selection |
-| **L / R** (menus) | Navigate left/right |
+| Input | Title screen | Level select | Try again? | In a minigame |
+|-------|--------------|--------------|------------|---------------|
+| **L** | Tournament | Previous entry | YES! | Player 1 action |
+| **R** | Level select | Next entry | NO | Player 2 action |
+| **START** | Confirm | Confirm | Confirm | - |
 
-Both players navigate menus together — L moves the cursor left, R moves it right,
-and START confirms. In-game controls vary by minigame but always use only L and R.
+The minigames use only L and R. What a button does differs per minigame (see above).
 
 ---
 
 ## Building
 
-This project uses [devkitARM](https://devkitpro.org/) and the
-[Tonc](https://www.coranac.com/tonc/text/) GBA library.
+The build needs no system-wide install. `scripts/setup.sh` downloads and builds
+everything into `.toolchain/` (gitignored).
 
-### Prerequisites
+### Requirements
 
-- devkitARM (part of devkitPro)
-- Tonc library (`tonclib`)
-- `TONCCODE` environment variable pointing to your Tonc installation, or Tonc placed
-  two directories above the project root
+- macOS or Linux, with `bash`, `curl`, `git`, `tar`, `unzip`, `make` and a host C
+  compiler (`cc`). The setup is tested on macOS (Apple silicon). The script also
+  supports macOS on Intel and Linux on x86-64 or ARM64, but these hosts are not
+  tested (and their toolchain downloads have no pinned checksum).
+- `python3`, only for the regression harness.
+
+### Set up the toolchain
+
+```bash
+scripts/setup.sh
+```
+
+This installs:
+
+| Path in `.toolchain/` | Contents |
+|-----------------------|----------|
+| `arm-gnu-toolchain/` | Arm GNU Toolchain 14.2.rel1 (`arm-none-eabi-gcc`, newlib) |
+| `tonc/` | tonclib 1.4.x from Cearn's `tonc-code.zip`, built from source |
+| `gba/` | devkitPro's `gba_crt0.s` and `gba_cart.ld`, plus the glue in `tools/toolchain/` |
+| `bin/gbafix` | ROM header fixer, from devkitPro's `gba-tools` |
+
+Every download has a pinned version. Running the script again skips finished steps.
+
+> devkitPro's package server does not allow scripted downloads, so the script
+> assembles an equivalent toolchain from upstream sources.
 
 ### Build
+
 ```bash
-make
+make          # builds LvR.gba
+make clean    # removes build/ and LvR.gba
 ```
 
-This produces `LvR.gba`, which can be run in any GBA emulator or flashed to a
-cartridge.
-
-### Clean
-```bash
-make clean
-```
+`LvR.gba` runs in any GBA emulator or on a flash cartridge.
 
 ---
 
 ## Project Structure
+
 ```
 LvR/
-├── LvR.c          # All game source code
-└── Makefile       # Build configuration
+├── src/
+│   ├── main.c            Hardware setup and the scene loop
+│   ├── game.h / game.c   Shared state, the Player type, random numbers
+│   ├── audio.h / audio.c Sound setup, note helpers, start/end jingles
+│   ├── hud.h / hud.c     Text styles, font loading, score display
+│   ├── scenes/
+│   │   ├── title.c          Intro animation and title screen
+│   │   ├── menu.c / menu.h  Two-option menu (title screen, "TRY AGAIN?")
+│   │   ├── level_select.c   Level select
+│   │   ├── tournament.c     Tournament scoreboard
+│   │   └── play_again.c     "TRY AGAIN?" screen
+│   └── levels/
+│       ├── level.h / level.c  Shared level code: load, scroll-in, clock, end sequence
+│       ├── fruit_falls.c      Level 1
+│       ├── sleep_sneak.c      Level 2
+│       ├── jewel_jaunt.c      Level 3
+│       ├── raft_rumble.c      Level 4
+│       └── tome_tosser.c      Level 5
+├── data/                 Graphics as C arrays (tiles, maps, palettes) + gfx.h
+├── img/                  The source images (BMP) for data/
+├── scripts/setup.sh      Toolchain setup
+├── tools/
+│   ├── toolchain/        Linker specs and system glue for the Arm toolchain
+│   └── regress/          Regression harness (see below)
+└── Makefile
 ```
 
-All game logic, graphics data, palette data, and map data are contained in a single
-source file. Graphics assets are embedded directly as compile-time constant arrays in
-GBA tile/palette format.
+---
+
+## Regression Harness
+
+The 2017 release of the game is the reference. Code changes must not change what a
+player sees or hears. `tools/regress/` checks this automatically. It runs the
+reference ROM and the new ROM in a headless [mGBA](https://mgba.io/) with the same
+scripted button presses, and compares them frame by frame.
+
+### Set up
+
+```bash
+scripts/setup.sh --regress                          # also builds libmgba 0.10.5
+mkdir -p reference
+git show 708cefa~1:LvR.gba > reference/LvR.gba      # the 2017 ROM, from git history
+```
+
+### Run
+
+```bash
+make regress
+```
+
+This builds `LvR.gba` and replays all 88 scenarios in `tools/regress/inputs/`. The
+scenarios cover the intro, the menus, every minigame with idle, held, mashed and
+random input, play-again, and full tournaments. Each scenario passes when, on every
+frame, the picture, the sprite table, the palettes, the video registers, VRAM and the
+sound register writes are the same as the reference.
+
+The harness allows one kind of difference: scene loads may take fewer frames than in
+the reference. The rest of the run is then compared with that frame offset.
+
+### Files
+
+| File | Purpose |
+|------|---------|
+| `replay.c` | Runs a ROM with an input script and writes a per-frame trace of hashes. Options: `--shots` (screenshots), `--dump` (memory dumps), `--busy` (frames that overran or wrote to video memory mid-frame), `--align` (follow a reference trace). |
+| `compare.py` | Compares reference and candidate traces and reports each difference. |
+| `gen_inputs.py` | Generates the scenarios in `inputs/`. |
+
+For more detail, run `make -C tools/regress run ROM=$PWD/LvR.gba ALLOW_LOAD=1 VERBOSE=1`.
+
+---
+
+## Graphics
+
+The images in `img/` were converted to C arrays with
+[Usenti](https://www.coranac.com/projects/usenti/). The arrays are in `data/`, with
+one file per scene, exactly as the 2017 release shipped them.
+
+To change a graphic:
+
+1. Edit the BMP in `img/`.
+2. Export it from Usenti with the settings below.
+3. Replace the matching arrays in `data/`, and update the lengths in `data/gfx.h` if
+   they changed.
+
+Usenti settings for background images:
+![Usenti settings for converting background images](readme-assets/background-export.png)
+
+Usenti settings for sprite images:
+![Usenti settings for converting sprite images](readme-assets/sprite-export.png)
+
+> Some BMPs in `img/` differ slightly from the shipped arrays. For example,
+> `titleScreenSprite.bmp` has two pixels whose color is not in the shipped palette.
+> Check the result in the harness before you replace an array.
 
 ---
 
 ## Technical Notes
 
-These may be useful if you're using this as a reference for your own GBA project.
+These may be useful if you use this project as a reference for your own GBA game.
 
-### Graphics
+### Video
 
-- **Mode 0** is used (tiled background mode), with two background layers active: BG1
-  for level backgrounds and BG0 for the text/HUD layer.
-- Backgrounds use **8bpp tiled graphics** with 64×32 screemblocks for wide levels.
-- Sprites (OBJs) use **8bpp, 1D mapping** with a 128-entry OAM buffer that is copied
-  to OAM each frame via `oam_copy`.
-- All tile data, palette data, and tilemaps are stored as `const unsigned int` arrays
-  aligned to 4 bytes and loaded into VRAM at runtime with `tonccpy`.
-- An affine object group (ID 40) is used to flip sprites horizontally — this is the
-  technique used in place of a dedicated horizontal-flip identity matrix since Tonc's
-  `ATTR1_SIZE_16/64` and `ATTR1_AFF_ID` flags are mutually exclusive on OBJ attr1.
+- **Mode 0** (tiled backgrounds) with two layers. BG1 shows the level background:
+  8bpp tiles and a 64x32-tile map (512x256 pixels). BG0 is the 4bpp text layer.
+- Sprites use **8bpp tiles and 1D mapping**. The game keeps a copy of OAM in RAM
+  (`oamBuffer[128]`) and copies it to OAM with `oam_copy` once per frame.
+- Sprites are hidden by setting `ATTR0_HIDE` in attr0.
+- Animations are laid out in the sprite sheet. Each object has a `startFrame` (the
+  first tile of the animation) and a `cursorFrame` (the current frame, 0 or 1).
+- **Flipped sprites.** The original source wrote `ATTR1_AFF_ID(40)` for a flipped
+  16x16 sprite. Tonc's `ATTR1_AFF_ID(n)` does not mask `n`, so `ATTR1_AFF_ID(40)` is
+  `40 << 9 = 0x5000`, which is `ATTR1_HFLIP | ATTR1_SIZE_16`. No affine matrix is
+  involved. The refactored code names it `OBJ_16_FLIPPED`.
+- Scene loads copy graphics to VRAM with `memcpy32` between `VBlankIntrWait` calls.
 
-### OAM / Sprites
+### Text and HUD
 
-- The game uses a software OAM buffer (`oamBuffer[128]`) that is written each frame
-  and then bulk-copied to OAM during VBlank with `oam_copy`.
-- Sprites are hidden by ORing `ATTR0_HIDE` into attr0.
-- Animation frames are stored in a spritesheet layout; frame offsets are tracked via
-  `startFrame` and `cursorFrame` fields on each game object struct.
+- Text uses Tonc's tile-map text (`se_puts` / `se_clrs`) on BG0.
+- Each text style (for example blue with an orange shadow for player 1's score) is a
+  4bpp palette bank with the text and shadow colors. The `FONT_*` value of a style is
+  its screen-entry base, so the palette bank selects the colors.
+- The font tiles are unpacked once per scene. `FONT_SHADOW` unpacks each pixel as
+  `0xEF`: the low nibble draws the pixel in color 15, and the high nibble spills into
+  the next pixel as color 14, which draws the shadow.
+- The HUD is not redrawn every frame. `se_clrs` erases a string before `se_puts`
+  writes the new one at the same position.
 
-### Converting Backgrounds / Sprites to Byte Arrays
+### Levels
 
-- This project used [Usenti](https://www.coranac.com/projects/usenti/) to convert bitmap
-  image files (see the BMP files in the [img](https://github.com/kenjasoft/LvR/tree/master/img)
-  folder of the repository) into byte arrays.
-- Usenti settings for converting background images:
-  ![Usenti settings for converting background images](readme-assets/background-export.png)
-- Usenti settings for converting sprite images:
-  ![Usenti settings for converting sprite images](readme-assets/sprite-export.png)
-
-### Text / HUD
-
-- Text rendering uses Tonc's `se_puts` / `se_clrs` tilemap text system (`txt_init_se`).
-- Multiple font color schemes are pre-initialized (blue/orange for player 1, red/green
-  for player 2, white/black for timers, etc.) and referenced by constant IDs.
-- `se_clrs` is called before `se_puts` to erase the previous string before writing
-  a new one at the same position — there is no full HUD redraw each frame.
-
-### Scrolling / Level Transitions
-
-- Each level starts with a horizontal scroll-in: `REG_BG1HOFS` is incremented each
-  frame from 0 to 256, revealing the level from the right. Gameplay and the
-  intro jingle are gated behind this scroll completing.
-- `screenX` tracks the current scroll offset and is used as a gate for enabling
-  player input (`keyEnable`).
+- A level loads, waits 20 frames, then scrolls BG1 in from the right: `REG_BG1HOFS`
+  goes from 0 to 256 in steps of 8. Then the players move into place and the start
+  jingle plays.
+- The clock (`timer`) counts down once every 64 frames.
+- When time is up (or a player wins Sleep Sneak or Raft Rumble), both players walk to
+  the podium, the winner is shown, and the end jingle plays.
 
 ### Audio
 
-- Only GBA Channel 1 (square wave with sweep) is used.
-- Sound effects are one-shot frequency writes via `REG_SND1FREQ = SFREQ_RESET | SND_RATE(note, octave)`.
-- A short 4-note jingle plays at the start and end of each round using a
-  decremented timer (`startJingleTimer` / `endJingleTimer`).
+- Only sound channel 1 (square wave) is used.
+- A sound effect is a single write: `REG_SND1FREQ = SFREQ_RESET | SND_RATE(note, octave)`.
+- The start and end jingles are four notes, played from a countdown timer
+  (`startJingleTimer` / `endJingleTimer`).
 
-### Randomness
+### Random Numbers
 
-- A simple LCG-style PRNG is used: Tonc's `sqran` / `qran` seeded by an incrementing
-  `seed` value combined with the current frame count, called via the `getRan` helper.
+- `getRan(factor)` reseeds Tonc's generator on every call with
+  `sqran(++seed + frame * factor)`, then returns `qran()`. The result depends on how
+  many times `getRan` was called before and on the frame count of the current scene.
 
-### Game Loop
+### Scene Flow
 
-- VBlank-synchronized via `VBlankIntrWait()` called at the top of each main loop
-  iteration.
-- Each minigame is a self-contained function that returns an integer representing the
-  next screen to load (0 = title screen, 1–5 = minigame levels).
-- The top-level `main` loop dispatches to the appropriate function based on this
-  return value.
+- Each scene is a function with its own `VBlankIntrWait` loop. It returns the next
+  scene: 0 for the title screen, 1-5 for a minigame. `main` runs the returned scene.
+- Some scenes call the next scene directly instead of returning: the title screen
+  starts the tournament or level select, level select starts the chosen minigame, and
+  a minigame shows the tournament scoreboard or "TRY AGAIN?". The returned value then
+  passes back up the call chain to `main`.
 
 ---
 
