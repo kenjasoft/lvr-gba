@@ -1,0 +1,19 @@
+# Reference ROM (behavioral source of truth, not redistributed)
+reference
+
+# Personal/agent documentation
+.claude/
+
+# Local toolchain, emulator build, Python venv (created by scripts/setup.sh)
+.toolchain/
+
+# Build outputs
+build/
+*.gba
+*.elf
+*.map
+*.sav
+
+# Regression harness outputs
+tools/regress/out/
+tools/regress/replay

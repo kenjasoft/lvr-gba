@@ -1,169 +1,61 @@
-# === SETUP ===========================================================
+# LvR - Makefile
+#
+# Uses the local toolchain installed by scripts/setup.sh (in .toolchain/).
+#
+#   make            build LvR.gba
+#   make clean      remove build outputs
+#   make regress    run the parity harness against reference/LvR.gba
+#
+# Override TOOLCHAIN to use a toolchain installed somewhere else.
 
-# --- No implicit rules ---
-.SUFFIXES:
+TARGET    := LvR
+TITLE     := LvR
 
-# --- Tonc paths ---
-# If not defined as environment var, assumed to be 2 dirs up
-export TONCCODE	?= $(CURDIR)/../..
+SRCDIRS   := src src/scenes src/levels data
+BUILD     := build
 
-include $(TONCCODE)/tonc_rules
+TOOLCHAIN ?= $(CURDIR)/.toolchain
+GCCBIN    := $(TOOLCHAIN)/arm-gnu-toolchain/bin
+TONC      := $(TOOLCHAIN)/tonc
+GBASUP    := $(TOOLCHAIN)/gba
+GBAFIX    := $(TOOLCHAIN)/bin/gbafix
 
-# --- Main path ---
-export PATH	:=	$(DEVKITARM)/bin:$(PATH)
+CC        := $(GCCBIN)/arm-none-eabi-gcc
+OBJCOPY   := $(GCCBIN)/arm-none-eabi-objcopy
 
+ARCH      := -mcpu=arm7tdmi -mtune=arm7tdmi -mthumb -mthumb-interwork
+CFLAGS    := $(ARCH) -O2 -Wall -ffast-math -fno-strict-aliasing \
+             -I$(TONC)/include $(foreach d,$(SRCDIRS),-I$(d)) $(EXTRA_CFLAGS)
+LDFLAGS   := $(ARCH) -B$(GBASUP) -L$(GBASUP) -specs=$(GBASUP)/gba.specs \
+             -Wl,-Map,$(BUILD)/$(TARGET).map
+LIBS      := -L$(TONC)/lib -ltonc -lgbasys
 
-# === PROJECT DETAILS =================================================
-# PROJ		: Base project name
-# TITLE		: Title for ROM header (12 characters)
-# LIBS		: Libraries to use, formatted as list for linker flags
-# BUILD		: Directory for build process temporaries. Should NOT be empty!
-# SRCDIRS	: List of source file directories
-# DATADIRS	: List of data file directories
-# INCDIRS	: List of header file directories
-# LIBDIRS	: List of library directories
-# General note: use . for the current dir, don't leave them empty.
+CFILES    := $(foreach d,$(SRCDIRS),$(wildcard $(d)/*.c))
+OFILES    := $(patsubst %.c,$(BUILD)/%.o,$(CFILES))
+DEPS      := $(OFILES:.o=.d)
 
-export PROJ	?= $(notdir $(CURDIR))
-TITLE		:= $(PROJ)
+.PHONY: all clean regress
 
-LIBS		:= -ltonc
+all: $(TARGET).gba
 
-BUILD		:= build
-SRCDIRS		:= .
-DATADIRS	:= data
-INCDIRS		:= .
-LIBDIRS		:= $(TONCCODE)/tonclib
+$(TARGET).gba: $(BUILD)/$(TARGET).elf
+	$(OBJCOPY) -O binary $< $@
+	$(GBAFIX) $@ -t$(TITLE)
 
+$(BUILD)/$(TARGET).elf: $(OFILES)
+	$(CC) $(LDFLAGS) $^ $(LIBS) -o $@
 
-# --- switches ---
+$(BUILD)/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 
-bMB		:= 0	# Multiboot build
-bTEMPS	:= 0	# Save gcc temporaries (.i and .s files)
-bDEBUG2	:= 0	# Generate debug info (bDEBUG2? Not a full DEBUG flag. Yet)
-
-
-# === BUILD FLAGS =====================================================
-# This is probably where you can stop editing
-
-# --- Architecture ---
-
-ARCH    := -mthumb-interwork -mthumb
-RARCH   := -mthumb-interwork -mthumb
-IARCH   := -mthumb-interwork -marm -mlong-calls
-
-# --- Main flags ---
-
-CFLAGS	:= -mcpu=arm7tdmi -mtune=arm7tdmi -O2
-CFLAGS	+= -Wall
-CFLAGS	+= $(INCLUDE)
-CFLAGS	+= -ffast-math -fno-strict-aliasing
-
-CXXFLAGS	:= $(CFLAGS) -fno-rtti -fno-exceptions
-
-ASFLAGS	:= $(ARCH)
-LDFLAGS := $(ARCH) -Wl,-Map,$(PROJ).map
-
-# --- switched additions ----------------------------------------------
-
-# --- Multiboot ? ---
-ifeq ($(strip $(bMB)), 1)
-	TARGET	:= $(PROJ).mb
-else
-	TARGET	:= $(PROJ)
-endif
-
-# --- Save temporary files ? ---
-ifeq ($(strip $(bTEMPS)), 1)
-	CFLAGS	+= -save-temps
-endif
-
-# --- Debug info ? ---
-
-ifeq ($(strip $(bDEBUG2)), 1)
-	CFLAGS	+= -g
-#	ASFLAGS	+= -g
-	LDFLAGS	+= -g
-endif
-
-
-# === BUILD PROC ======================================================
-
-ifneq ($(BUILD),$(notdir $(CURDIR)))
-
-# Still in main dir:
-# * Define/export some extra variables
-# * Invoke this file again from the build dir
-# PONDER: what happens if BUILD == "" ?
-
-
-export OUTPUT	:=	$(CURDIR)/$(TARGET)
-export VPATH	:=
-	$(foreach dir, $(SRCDIRS) , $(CURDIR)/$(dir))
-	$(foreach dir, $(DATADIRS), $(CURDIR)/$(dir))
-
-export DEPSDIR	:=	$(CURDIR)/$(BUILD)
-
-# --- List source and data files ---
-
-CFILES		:=	$(foreach dir, $(SRCDIRS) , $(notdir $(wildcard $(dir)/*.c)))
-CPPFILES	:=	$(foreach dir, $(SRCDIRS) , $(notdir $(wildcard $(dir)/*.cpp)))
-SFILES		:=	$(foreach dir, $(SRCDIRS) , $(notdir $(wildcard $(dir)/*.s)))
-BINFILES	:=	$(foreach dir, $(DATADIRS), $(notdir $(wildcard $(dir)/*.*)))
-
-# --- Set linker depending on C++ file existence ---
-ifeq ($(strip $(CPPFILES)),)
-	export LD	:= $(CC)
-else
-	export LD	:= $(CXX)
-endif
-
-# --- Define object file list ---
-export OFILES	:=
-	$(addsuffix .o, $(BINFILES))
-	$(CFILES:.c=.o) $(CPPFILES:.cpp=.o)
-	$(SFILES:.s=.o)
-
-# --- Create include and library search paths ---
-export INCLUDE	:=
-	$(foreach dir,$(INCDIRS),-I$(CURDIR)/$(dir))
-	$(foreach dir,$(LIBDIRS),-I$(dir)/include)
-	-I$(CURDIR)/$(BUILD)
-
-export LIBPATHS	:=	$(foreach dir,$(LIBDIRS),-L$(dir)/lib)
-
-
-# --- More targets ----------------------------------------------------
-
-.PHONY: $(BUILD) clean
-
-# --- Create BUILD if necessary, and run this makefile from there ---
-
-$(BUILD):
-	@[ -d $@ ] || mkdir -p $@
-	echo $(OFILES)
-	make --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
-
-all	: $(BUILD)
+$(CC):
+	$(error Toolchain not found in $(TOOLCHAIN). Run scripts/setup.sh first)
 
 clean:
-	@echo clean ...
-	@rm -fr $(BUILD) $(TARGET).elf $(TARGET).gba
+	rm -rf $(BUILD) $(TARGET).gba
 
+regress: $(TARGET).gba
+	$(MAKE) -C tools/regress run ROM=$(CURDIR)/$(TARGET).gba ALLOW_LOAD=1
 
-else		# If we're here, we should be in the BUILD dir
-
-DEPENDS	:=	$(OFILES:.o=.d)
-
-# --- Main targets ----
-
-$(OUTPUT).gba	:	$(OUTPUT).elf
-
-$(OUTPUT).elf	:	$(OFILES)
-
--include $(DEPENDS)
-
-
-endif		# End BUILD switch
-
-# EOF
+-include $(DEPS)
