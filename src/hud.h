@@ -57,6 +57,15 @@ void hud_load_fonts(const FontSetup *fonts, int count);
 extern const FontSetup menuFonts[3];    /* title-style menus: BLUE_BLUE, RED_RED, BLACK */
 extern const FontSetup levelFonts[4];   /* levels: BLUE_ORANGE, RED_GREEN, WHITE_BLACK, BLACK_WHITE */
 
+/*
+ * Like se_puts() / se_clrs(), but characters outside the 32x32 text map are
+ * skipped. (se_puts() does not clip: text past the right edge wraps into the
+ * next row, and text at x < 0 lands in memory before the map.) A newline
+ * goes back to the starting column on the next row, as in se_puts().
+ */
+void text_puts_clipped(int x, int y, const char *str, u16 font);
+void text_clrs_clipped(int x, int y, const char *str, u16 font);
+
 /* Score style for a player. */
 static inline u16 hud_player_font(int player)
 {

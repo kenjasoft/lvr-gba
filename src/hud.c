@@ -75,6 +75,33 @@ void hud_load_fonts(const FontSetup *fonts, int count)
     for (unsigned int i = 0; i < toncfontTilesLen; ++i) dst[i] = lut[src[i]];
 }
 
+static void put_clipped(int x, int y, const char *str, u16 font, bool erase)
+{
+    int startCol = x >> 3, col = startCol, row = y >> 3;
+    int c;
+
+    while ((c = *str++) != 0) {
+        if (c == '\n') {
+            ++row;
+            col = startCol;
+            continue;
+        }
+        if (col >= 0 && col < 32 && row >= 0 && row < 32)
+            gptxt->dst0[row * 32 + col] = erase ? font : gptxt->chars[c] + font;
+        ++col;
+    }
+}
+
+void text_puts_clipped(int x, int y, const char *str, u16 font)
+{
+    put_clipped(x, y, str, font, false);
+}
+
+void text_clrs_clipped(int x, int y, const char *str, u16 font)
+{
+    put_clipped(x, y, str, font, true);
+}
+
 void hud_set_score(int player, int y, int value)
 {
     se_clrs(player == LAPIS ? SCORE_X_LAPIS : SCORE_X_RUBY, y, hudStrings[player], hud_player_font(player));

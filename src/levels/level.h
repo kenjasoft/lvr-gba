@@ -55,8 +55,12 @@ void level_start(unsigned int seconds);
 bool level_scrolled_in(void);
 
 /* Count the clock down once every 64 frames and redraw it at row clockY.
- * "START!" shows at (96, startY) during the first count. */
+ * "START!" shows at (96, startY) for one second, from the first tick. */
 void level_tick_clock(int clockY, int startY, u16 startFont);
+
+/* End the round early: set the clock to 0, draw "00" at row clockY and
+ * erase "START!" at (96, startY). */
+void level_stop_clock(int clockY, int startY, u16 startFont);
 
 /* Walk both players to the podium and show "L WINS!!", "R WINS!!" or
  * "TIE!". Sets levelEnd and starts the end jingle when they arrive. */

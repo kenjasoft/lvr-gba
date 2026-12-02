@@ -59,13 +59,9 @@ static void scroll_text_init(ScrollText *s)
 /* Move the text 8 pixels right. Call every 8th frame. */
 static void scroll_text_step(ScrollText *s)
 {
-    se_clrs(s->x, 0, instructions[s->which], FONT_BLACK);
+    text_clrs_clipped(s->x, 0, instructions[s->which], FONT_BLACK);
     s->x += 8;
-    se_puts(s->x, 0, instructions[s->which], FONT_BLACK);
-    /* se_puts() does not clip. Characters left of x=0 land in the unused
-     * screenblock before the text layer; characters past the right edge
-     * run on into row 1. Blank the start of row 1 to hide them. */
-    se_puts(0, 8, "            ", FONT_BLACK);
+    text_puts_clipped(s->x, 0, instructions[s->which], FONT_BLACK);
     if (s->x == 240) {
         if (s->which == 0) {
             s->which = 1;

@@ -3,7 +3,7 @@
  * write a per-frame trace of everything the player can see or hear.
  *
  * usage: replay ROM SCRIPT TRACE [--align REF] [--shots DIR F,F,...] [--dump DIR F,F,...]
- *                                [--busy FILE] [--log FILE]
+ *                                [--busy FILE] [--sndlog FILE] [--log FILE]
  *
  * TRACE gets one line per emulated frame:
  *
@@ -12,7 +12,8 @@
  * Each field after "keys" is a 64-bit FNV-1a hash (hex). The hashes are taken
  * at the start of VBlank, when mGBA finishes a frame:
  *   fb    the rendered 240x160 picture
- *   vram  all 96 KiB of VRAM (tiles + maps)
+ *   vram  all 96 KiB of VRAM (tiles + maps), except parts no player can
+ *         see: SBB30 (unused) and the style of blank text cells (hash_vram)
  *   oam   all 1 KiB of OAM
  *   pal   BG + OBJ palettes
  *   io    the video registers 0x000-0x05F (DISPCNT, BGxCNT, scroll, ...)
@@ -31,6 +32,8 @@
  *         being drawn: possible tearing). DMA writes are not counted.
  *         pc is the CPU's program counter at VBlank (look it up with
  *         arm-none-eabi-addr2line -f -e build/LvR.elf).
+ * --sndlog writes every CPU write to the sound registers to FILE, one line
+ *         each: "frame address value".
  * --log   writes the game's mGBA debug-print output (0x04FFF780) to FILE,
  *         one line per message, prefixed with the frame number.
  *
@@ -242,6 +245,7 @@ static void (*orig_store16)(struct ARMCore *, uint32_t, int16_t, int *);
 static void (*orig_store8)(struct ARMCore *, uint32_t, int8_t, int *);
 static uint32_t (*orig_storeMultiple)(struct ARMCore *, uint32_t, int, enum LSMDirection, int *);
 static uint64_t g_snd_hash;
+static FILE *g_sndlog;
 static struct GBA *g_gba;
 static uint32_t g_late;   /* display memory writes this frame made while lines were drawn */
 
@@ -254,6 +258,7 @@ static void note_write(uint32_t address, uint32_t value, uint32_t size)
 {
     note_display_write(address);
     if (address + size <= 0x04000060 || address >= 0x040000B0) return;
+    if (g_sndlog) fprintf(g_sndlog, "%u %08x %0*x\n", g_frame, address, (int)size * 2, value);
     uint32_t ev[3] = {address, value, size};
     g_snd_hash = fnv(g_snd_hash, ev, sizeof ev);
 }
@@ -304,10 +309,27 @@ struct rec {
     uint64_t h[6];   /* fb vram oam pal io snd */
 };
 
+/*
+ * VRAM as the player can see it. Two parts are normalized:
+ *   - SBB30 (0x0F000-0x0F7FF) is skipped: no layer of the game displays it.
+ *   - In the text map (SBB31, 0x0F800-0x0FFFF), an entry for tile 0 (the space
+ *     glyph, fully transparent) counts as 0 whatever its palette bank or flip
+ *     bits are: a blank cell looks the same in any style.
+ */
+static uint64_t hash_vram(const uint16_t *vram)
+{
+    static uint16_t v[0x18000 / 2];
+    memcpy(v, vram, sizeof v);
+    memset(&v[0xF000 / 2], 0, 0x800);
+    for (size_t i = 0xF800 / 2; i < 0x10000 / 2; ++i)
+        if ((v[i] & 0x3FF) == 0) v[i] = 0;
+    return fnv(FNV0, v, sizeof v);
+}
+
 static void hash_frame(struct GBA *gba, const color_t *fb, struct rec *r)
 {
     r->h[0] = fnv(FNV0, fb, W * H * sizeof *fb);
-    r->h[1] = fnv(FNV0, gba->video.vram, 0x18000);
+    r->h[1] = hash_vram(gba->video.vram);
     r->h[2] = fnv(FNV0, gba->video.oam.raw, sizeof gba->video.oam.raw);
     r->h[3] = fnv(FNV0, gba->video.palette, sizeof gba->video.palette);
     r->h[4] = fnv(FNV0, gba->memory.io, 0x60);
@@ -368,7 +390,7 @@ int main(int argc, char **argv)
 
     if (argc < 4) {
         fprintf(stderr, "usage: %s ROM SCRIPT TRACE [--align REF_TRACE] [--shots DIR F1,F2,...] "
-                        "[--dump DIR F1,...] [--busy FILE] [--log FILE]\n", argv[0]);
+                        "[--dump DIR F1,...] [--busy FILE] [--sndlog FILE] [--log FILE]\n", argv[0]);
         return 2;
     }
     for (int i = 4; i < argc; ++i) {
@@ -382,6 +404,8 @@ int main(int argc, char **argv)
             align_path = argv[++i];
         } else if (strcmp(argv[i], "--busy") == 0 && i + 1 < argc) {
             busy_out = fopen(argv[++i], "w");
+        } else if (strcmp(argv[i], "--sndlog") == 0 && i + 1 < argc) {
+            g_sndlog = fopen(argv[++i], "w");
         } else if (strcmp(argv[i], "--log") == 0 && i + 1 < argc) {
             g_log = fopen(argv[++i], "w");
         } else {

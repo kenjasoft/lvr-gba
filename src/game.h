@@ -60,13 +60,16 @@ void initPlayer(Player *player, OBJ_ATTR *objAttr, int x, int y, unsigned int ty
  * same sprite mirrored horizontally. (The original code wrote the flipped form
  * as ATTR1_AFF_ID(40), which is the same value, 0x5000.)
  *
- * The x position is *added* to these flags, not ORed, exactly as the original
- * game did. A negative x therefore borrows from the flag bits: it clears
- * ATTR1_HFLIP (a known bug, kept so the game looks exactly as released).
+ * Most code adds the position to these flags (flags + x). That is only safe
+ * for 0 <= x < 512: a negative x would borrow from the flag bits and clear
+ * ATTR1_HFLIP. Where a sprite can move off the left or top edge, use
+ * flags | OBJ_X(x) and flags | OBJ_Y(y), which keep the position in its bits.
  */
 #define OBJ_16 ATTR1_SIZE_16
 #define OBJ_16_FLIPPED (ATTR1_SIZE_16 | ATTR1_HFLIP)
 #define OBJ_64 ATTR1_SIZE_64
+#define OBJ_X(x) ((x) & ATTR1_X_MASK)
+#define OBJ_Y(y) ((y) & ATTR0_Y_MASK)
 
 /* ---- Shared state ---------------------------------------------------------------- */
 

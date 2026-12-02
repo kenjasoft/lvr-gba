@@ -179,8 +179,8 @@ static void updateLibrariansAndBooks(Librarian *librarians, Book *books)
         lib->objAttr->attr1 = (lib->facing == FACING_LEFT ? OBJ_16 : OBJ_16_FLIPPED) + lib->x;
         lib->objAttr->attr2 = lib->startFrame + (lib->cursorFrame * 8);
         if (p->y > FLOOR_Y) continue;   /* intro: player not up yet */
-        book->objAttr->attr0 = showHide + book->y;
-        book->objAttr->attr1 = OBJ_16_FLIPPED + book->x;
+        book->objAttr->attr0 = showHide | OBJ_Y(book->y);
+        book->objAttr->attr1 = OBJ_16_FLIPPED | OBJ_X(book->x);
         book->objAttr->attr2 = book->startFrame;
     }
 }

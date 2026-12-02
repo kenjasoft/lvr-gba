@@ -108,6 +108,10 @@ static bool off_the_raft(const Player *p)
 static void updatePlayers(void)
 {
     if (timer > 0) {
+        /* Decide once, from the positions at the start of the frame, whether
+         * the players touch, so that both are treated the same. */
+        bool touching = players[LAPIS].x + 12 >= players[RUBY].x;
+
         for (unsigned int i = 0; i <= 1; ++i) {
             Player *p = &players[i];
             bool lapis = (p->type == LAPIS);
@@ -117,7 +121,7 @@ static void updatePlayers(void)
                     if (p->y >= SINK_Y) {
                         /* Sunk: the other player wins if still standing. */
                         if (players[!i].y == RAFT_Y) ++players[lapis ? RUBY : LAPIS].score;
-                        timer = 0;
+                        level_stop_clock(CLOCK_Y, 64, FONT_WHITE_BLACK);
                         return;
                     }
                     p->startFrame = lapis ? LAPIS_LOSE : RUBY_LOSE;
@@ -127,12 +131,12 @@ static void updatePlayers(void)
                     /* Step toward the middle. */
                     p->dx = lapis ? 8 : -8;
                     p->x += lapis ? 4 : -4;
-                } else if (players[LAPIS].x + 12 >= players[RUBY].x && p->hitTimer == 0) {
+                } else if (touching && p->hitTimer == 0) {
                     /* Bumped into the other player: bounce back. */
                     sfx_player(i, -2);
                     p->dx = lapis ? -16 : 16;
                     p->x += lapis ? -8 : 8;
-                    if (p->hitTimer == 0) p->hitTimer = 30;
+                    p->hitTimer = 30;
                 } else if (p->dx != 0 && (frame & 1) == 0) {
                     /* Glide to a stop. */
                     bool dxNeg = p->dx < 0;
@@ -181,12 +185,12 @@ int level4(void)
         initBoard(&boards[i], &oamBuffer[BOARD_OBJ + i], layout[i].x, layout[i].y, layout[i].tile);
 
     /* Clouds drift right one pixel every 4 frames and wrap around. They
-     * start hidden just off the left edge until their first move. */
+     * start just off the left edge until their first move. */
     int cloudsX[CLOUD_COUNT] = {9, 24, 36, 99, 114, 126, 189, 204, 216};
     static const u8 cloudsY[CLOUD_COUNT] = {29, 35, 26, 26, 29, 35, 32, 26, 29};
     for (unsigned int i = 0; i < CLOUD_COUNT; ++i) {
         oamBuffer[CLOUD_OBJ + i].attr0 = ATTR0_8BPP + cloudsY[i];
-        oamBuffer[CLOUD_OBJ + i].attr1 = OBJ_16_FLIPPED + (-16);
+        oamBuffer[CLOUD_OBJ + i].attr1 = OBJ_16_FLIPPED | OBJ_X(-16);
         oamBuffer[CLOUD_OBJ + i].attr2 = CLOUD;
     }
 
@@ -201,7 +205,7 @@ int level4(void)
 
             if ((frame & 3) == 0) {
                 for (unsigned int i = 0; i < CLOUD_COUNT; ++i) {
-                    oamBuffer[CLOUD_OBJ + i].attr1 = OBJ_16_FLIPPED + cloudsX[i];
+                    oamBuffer[CLOUD_OBJ + i].attr1 = OBJ_16_FLIPPED | OBJ_X(cloudsX[i]);
                     if (cloudsX[i] == 240) cloudsX[i] = -29;
                     else ++cloudsX[i];
                 }

@@ -19,8 +19,9 @@ GBA**. Player 1 (Lapis, blue) grips the left side and uses the **L button**. Pla
 
 ### 1. Fruit Falls
 Fruit shakes loose from the trees and falls. Hold your button to run toward the
-center; release it to run back to your edge. Catch a fruit by standing under it.
-Whoever catches the most fruit in 30 seconds wins.
+center; release it to run back to your edge. Catch a fruit by standing under it; if
+both players are under it, the closer one catches it. Whoever catches the most fruit
+in 30 seconds wins.
 
 ### 2. Sleep Sneak
 Sneak down the street past a sleeping bad guy. Each press of your button is one
@@ -151,10 +152,10 @@ LvR/
 
 ## Regression Harness
 
-The 2017 release of the game is the reference. Code changes must not change what a
-player sees or hears. `tools/regress/` checks this automatically. It runs the
-reference ROM and the new ROM in a headless [mGBA](https://mgba.io/) with the same
-scripted button presses, and compares them frame by frame.
+`tools/regress/` checks that a code change does not change what a player sees or
+hears. It runs a reference ROM and the new ROM in a headless [mGBA](https://mgba.io/)
+with the same scripted button presses, and compares them frame by frame. The default
+reference is the 2017 release.
 
 ### Set up
 
@@ -174,16 +175,30 @@ This builds `LvR.gba` and replays all 88 scenarios in `tools/regress/inputs/`. T
 scenarios cover the intro, the menus, every minigame with idle, held, mashed and
 random input, play-again, and full tournaments. Each scenario passes when, on every
 frame, the picture, the sprite table, the palettes, the video registers, VRAM and the
-sound register writes are the same as the reference.
+sound register writes are the same as the reference. (VRAM that no player can see
+does not count: the unused screenblock 30, and the style of blank text cells.)
 
 The harness allows one kind of difference: scene loads may take fewer frames than in
 the reference. The rest of the run is then compared with that frame offset.
+
+### After the bug fixes
+
+The current code fixes several gameplay bugs of the 2017 release.
+Against the 2017 ROM, the scenarios that run into those bugs now differ by design.
+To check a new change, compare with a ROM of the last build you accepted:
+
+```bash
+cp LvR.gba /tmp/accepted.gba      # before you change the code
+make regress REF=/tmp/accepted.gba
+```
+
+Reference traces are cached per reference ROM, so switching `REF` is safe.
 
 ### Files
 
 | File | Purpose |
 |------|---------|
-| `replay.c` | Runs a ROM with an input script and writes a per-frame trace of hashes. Options: `--shots` (screenshots), `--dump` (memory dumps), `--busy` (frames that overran or wrote to video memory mid-frame), `--align` (follow a reference trace). |
+| `replay.c` | Runs a ROM with an input script and writes a per-frame trace of hashes. Options: `--shots` (screenshots), `--dump` (memory dumps), `--busy` (frames that overran or wrote to video memory mid-frame), `--sndlog` (every sound register write), `--align` (follow a reference trace). |
 | `compare.py` | Compares reference and candidate traces and reports each difference. |
 | `gen_inputs.py` | Generates the scenarios in `inputs/`. |
 
@@ -233,6 +248,9 @@ These may be useful if you use this project as a reference for your own GBA game
   16x16 sprite. Tonc's `ATTR1_AFF_ID(n)` does not mask `n`, so `ATTR1_AFF_ID(40)` is
   `40 << 9 = 0x5000`, which is `ATTR1_HFLIP | ATTR1_SIZE_16`. No affine matrix is
   involved. The refactored code names it `OBJ_16_FLIPPED`.
+- The code builds attr1 as `flags + x`. That is only safe for 0 <= x < 512: a negative
+  x borrows from the flag bits and clears the flip bit. Sprites that can move off the
+  left edge use `flags | OBJ_X(x)` instead.
 - Scene loads copy graphics to VRAM with `memcpy32` between `VBlankIntrWait` calls.
 
 ### Text and HUD
