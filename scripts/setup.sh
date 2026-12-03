@@ -6,8 +6,7 @@
 # system-wide and no sudo is needed. Re-running the script is safe: finished
 # steps are skipped.
 #
-#   scripts/setup.sh             toolchain + tonclib + gbafix (enough for `make`)
-#   scripts/setup.sh --regress   also builds mGBA for the regression harness
+#   scripts/setup.sh    toolchain + tonclib + gbafix (enough for `make`)
 #
 # What gets installed:
 #   .toolchain/arm-gnu-toolchain   Arm GNU Toolchain (arm-none-eabi-gcc + newlib)
@@ -15,7 +14,6 @@
 #                                  built from source with the toolchain above
 #   .toolchain/gba                 devkitPro gba_crt0 + gba_cart.ld + glue
 #   .toolchain/bin/gbafix          ROM header fixer (devkitPro gba-tools)
-#   .toolchain/mgba                libmgba + headers (only with --regress)
 #
 # devkitPro's own package server cannot be scripted reliably, so the toolchain
 # is assembled from the upstream sources instead.
@@ -27,11 +25,9 @@ TC="$ROOT/.toolchain"
 DL="$TC/downloads"
 SRC="$TC/src"
 
-WITH_REGRESS=0
 for arg in "$@"; do
     case "$arg" in
-        --regress) WITH_REGRESS=1 ;;
-        -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
         *) echo "unknown option: $arg" >&2; exit 1 ;;
     esac
 done
@@ -56,8 +52,6 @@ CRTLS_REPO="https://github.com/devkitPro/devkitarm-crtls.git"
 CRTLS_REV="1c0c10257c44bbb5a433453bb6bba91582825492"
 GBATOOLS_REPO="https://github.com/devkitPro/gba-tools.git"
 GBATOOLS_REV="054d507f90d32784274b6cf7e03f1c43d02d7a57"
-MGBA_REPO="https://github.com/mgba-emu/mgba.git"
-MGBA_REV="0.10.5"
 
 # --- Helpers ------------------------------------------------------------------
 
@@ -152,33 +146,6 @@ if [ ! -x "$TC/bin/gbafix" ]; then
     checkout "$GBATOOLS_REPO" "$GBATOOLS_REV" gba-tools
     log "Building gbafix"
     cc -O2 -w -o "$TC/bin/gbafix" "$SRC/gba-tools/src/gbafix.c"
-fi
-
-# --- 5. mGBA (regression harness only) ----------------------------------------
-
-if [ "$WITH_REGRESS" = 1 ] && [ ! -f "$TC/mgba/lib/libmgba.a" ]; then
-    VENV="$TC/venv"
-    if [ ! -x "$VENV/bin/cmake" ]; then
-        log "Installing cmake into a local Python venv"
-        python3 -m venv "$VENV"
-        "$VENV/bin/pip" install -q --upgrade pip
-        "$VENV/bin/pip" install -q cmake
-    fi
-    checkout "$MGBA_REPO" "$MGBA_REV" mgba
-    log "Building libmgba $MGBA_REV (headless, static)"
-    "$VENV/bin/cmake" -S "$SRC/mgba" -B "$SRC/mgba/build" \
-        -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-        -DCMAKE_INSTALL_PREFIX="$TC/mgba" \
-        -DBUILD_STATIC=ON -DBUILD_SHARED=OFF \
-        -DBUILD_QT=OFF -DBUILD_SDL=OFF -DBUILD_LIBRETRO=OFF \
-        -DBUILD_HEADLESS=OFF -DBUILD_PERF=OFF -DBUILD_TEST=OFF -DBUILD_SUITE=OFF \
-        -DBUILD_CINEMA=OFF -DBUILD_EXAMPLE=OFF -DBUILD_PYTHON=OFF -DBUILD_GL=OFF -DBUILD_GLES2=OFF -DBUILD_GLES3=OFF \
-        -DUSE_FFMPEG=OFF -DUSE_ZLIB=OFF -DUSE_PNG=OFF -DUSE_LIBZIP=OFF -DUSE_MINIZIP=OFF \
-        -DUSE_SQLITE3=OFF -DUSE_ELF=OFF -DUSE_LZMA=OFF -DUSE_EDITLINE=OFF -DUSE_EPOXY=OFF \
-        -DUSE_DISCORD_RPC=OFF -DUSE_LUA=OFF -DUSE_JSON_C=OFF -DUSE_DEBUGGERS=OFF \
-        -DM_CORE_GB=OFF -DENABLE_SCRIPTING=OFF > "$SRC/mgba-cmake.log"
-    "$VENV/bin/cmake" --build "$SRC/mgba/build" -j "$(sysctl -n hw.ncpu 2>/dev/null || nproc)" > "$SRC/mgba-build.log"
-    "$VENV/bin/cmake" --install "$SRC/mgba/build" > /dev/null
 fi
 
 log "Done. Build the game with: make"

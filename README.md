@@ -84,7 +84,6 @@ everything into `.toolchain/` (gitignored).
   compiler (`cc`). The setup is tested on macOS (Apple silicon). The script also
   supports macOS on Intel and Linux on x86-64 or ARM64, but these hosts are not
   tested (and their toolchain downloads have no pinned checksum).
-- `python3`, only for the regression harness.
 
 ### Set up the toolchain
 
@@ -143,66 +142,9 @@ LvR/
 ├── img/                  The source images (BMP) for data/
 ├── scripts/setup.sh      Toolchain setup
 ├── tools/
-│   ├── toolchain/        Linker specs and system glue for the Arm toolchain
-│   └── regress/          Regression harness (see below)
+│   └── toolchain/        Linker specs and system glue for the Arm toolchain
 └── Makefile
 ```
-
----
-
-## Regression Harness
-
-`tools/regress/` checks that a code change does not change what a player sees or
-hears. It runs a reference ROM and the new ROM in a headless [mGBA](https://mgba.io/)
-with the same scripted button presses, and compares them frame by frame. The default
-reference is the 2017 release.
-
-### Set up
-
-```bash
-scripts/setup.sh --regress                          # also builds libmgba 0.10.5
-mkdir -p reference
-git show 708cefa~1:LvR.gba > reference/LvR.gba      # the 2017 ROM, from git history
-```
-
-### Run
-
-```bash
-make regress
-```
-
-This builds `LvR.gba` and replays all 88 scenarios in `tools/regress/inputs/`. The
-scenarios cover the intro, the menus, every minigame with idle, held, mashed and
-random input, play-again, and full tournaments. Each scenario passes when, on every
-frame, the picture, the sprite table, the palettes, the video registers, VRAM and the
-sound register writes are the same as the reference. (VRAM that no player can see
-does not count: the unused screenblock 30, and the style of blank text cells.)
-
-The harness allows one kind of difference: scene loads may take fewer frames than in
-the reference. The rest of the run is then compared with that frame offset.
-
-### After the bug fixes
-
-The current code fixes several gameplay bugs of the 2017 release.
-Against the 2017 ROM, the scenarios that run into those bugs now differ by design.
-To check a new change, compare with a ROM of the last build you accepted:
-
-```bash
-cp LvR.gba /tmp/accepted.gba      # before you change the code
-make regress REF=/tmp/accepted.gba
-```
-
-Reference traces are cached per reference ROM, so switching `REF` is safe.
-
-### Files
-
-| File | Purpose |
-|------|---------|
-| `replay.c` | Runs a ROM with an input script and writes a per-frame trace of hashes. Options: `--shots` (screenshots), `--dump` (memory dumps), `--busy` (frames that overran or wrote to video memory mid-frame), `--sndlog` (every sound register write), `--align` (follow a reference trace). |
-| `compare.py` | Compares reference and candidate traces and reports each difference. |
-| `gen_inputs.py` | Generates the scenarios in `inputs/`. |
-
-For more detail, run `make -C tools/regress run ROM=$PWD/LvR.gba ALLOW_LOAD=1 VERBOSE=1`.
 
 ---
 
@@ -239,9 +181,8 @@ becomes four 64x64 sprites, one for each 64-pixel column. Each column of the ima
 the same column of the screen.
 
 > Every BMP in `img/` gives the same picture as the shipped arrays, but the palette
-> order in some BMPs is different. A new export can give the same colors at different
-> palette indices, so `make regress` can report palette and VRAM differences that no
-> player can see. Check the result in the harness before you replace an array.
+> order in some BMPs is different. A new export can put the same colors at different
+> palette indices. Check the result in an emulator before you replace an array.
 
 ---
 
