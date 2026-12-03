@@ -4,7 +4,6 @@
 #
 #   make            build LvR.gba
 #   make clean      remove build outputs
-#   make regress    run the parity harness against reference/LvR.gba
 #
 # Override TOOLCHAIN to use a toolchain installed somewhere else.
 
@@ -34,7 +33,7 @@ CFILES    := $(foreach d,$(SRCDIRS),$(wildcard $(d)/*.c))
 OFILES    := $(patsubst %.c,$(BUILD)/%.o,$(CFILES))
 DEPS      := $(OFILES:.o=.d)
 
-.PHONY: all clean regress
+.PHONY: all clean
 
 all: $(TARGET).gba
 
@@ -54,8 +53,5 @@ $(CC):
 
 clean:
 	rm -rf $(BUILD) $(TARGET).gba
-
-regress: $(TARGET).gba
-	$(MAKE) -C tools/regress run ROM=$(CURDIR)/$(TARGET).gba ALLOW_LOAD=1
 
 -include $(DEPS)
