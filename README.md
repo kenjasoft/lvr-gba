@@ -119,7 +119,7 @@ make clean    # removes build/ and LvR.gba
 ## Project Structure
 
 ```
-LvR/
+lvr-gba/
 ├── src/
 │   ├── main.c            Hardware setup and the scene loop
 │   ├── game.h / game.c   Shared state, the Player type, random numbers
