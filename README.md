@@ -179,7 +179,7 @@ changes: **bpp 4**, **Pal num 16** and **Meta 8** (8x8 tiles, for 64x64 sprites)
 256x64 image becomes four 64x64 sprites, one for each 64-pixel column. Each column of
 the image is the same column of the screen.
 
-> Every BMP in `img/` gives the same picture as the shipped arrays, but the palette
+> Every BMP in `img/` gives the same picture as the arrays in `data/`, but the palette
 > order in some BMPs is different. A new export can put the same colors at different
 > palette indices. Check the result in an emulator before you replace an array.
 
@@ -200,10 +200,8 @@ These may be useful if you use this project as a reference for your own GBA game
 - Sprites are hidden by setting `ATTR0_HIDE` in attr0.
 - Animations are laid out in the sprite sheet. Each object has a `startFrame` (the
   first tile of the animation) and a `cursorFrame` (the current frame, 0 or 1).
-- **Flipped sprites.** The original source wrote `ATTR1_AFF_ID(40)` for a flipped
-  16x16 sprite. Tonc's `ATTR1_AFF_ID(n)` does not mask `n`, so `ATTR1_AFF_ID(40)` is
-  `40 << 9 = 0x5000`, which is `ATTR1_HFLIP | ATTR1_SIZE_16`. No affine matrix is
-  involved. The refactored code names it `OBJ_16_FLIPPED`.
+- **Flipped sprites.** `OBJ_16_FLIPPED` is the attr1 value for a flipped 16x16 sprite:
+  `ATTR1_HFLIP | ATTR1_SIZE_16` (0x5000). No affine matrix is involved.
 - The code builds attr1 as `flags + x`. That is only safe for 0 <= x < 512: a negative
   x borrows from the flag bits and clears the flip bit. Sprites that can move off the
   left edge use `flags | OBJ_X(x)` instead.

@@ -52,12 +52,11 @@ static const u32 *font_lut(u32 base)
 }
 
 /*
- * The original called txt_init_se(0, BG_CBB(3) | BG_SBB(31), ...) once per
- * style. Each call sets BG0CNT and the text map, sets the style's two
- * palette colors (4bpp: in the style's palette bank), and unpacks the whole
- * font into the same tiles, so only the last unpack survives. This sets
- * every style's colors and unpacks once. The result is the same; the load
- * is several frames shorter.
+ * Calling txt_init_se(0, BG_CBB(3) | BG_SBB(31), ...) once per style would
+ * set BG0CNT and the text map, set the style's two palette colors (4bpp: in
+ * the style's palette bank), and unpack the whole font into the same tiles
+ * each time. This sets every style's colors and unpacks the font once, so
+ * the load is several frames shorter.
  */
 void hud_load_fonts(const FontSetup *fonts, int count)
 {

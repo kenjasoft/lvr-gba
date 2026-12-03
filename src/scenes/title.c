@@ -11,8 +11,8 @@
 #include "../hud.h"
 #include "menu.h"
 
-/* 64x64 sprite tiles in titleScreenSpriteTiles. (The first 64x64 block held
- * the original "q" logo and is now empty.) */
+/* 64x64 sprite tiles in titleScreenSpriteTiles. (The first 64x64 block is
+ * empty.) */
 #define L_TILE 128
 #define R_TILE 256
 #define V_TILE 384

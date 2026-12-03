@@ -1,6 +1,6 @@
 /*
  * Level select: 64x64 level icons, arrows and back sprite.
- * Moved unchanged from the original LvR.c. Re-export the image to change it.
+ * Re-export the image to change it.
  */
 
 #include "gfx.h"
