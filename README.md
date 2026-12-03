@@ -161,10 +161,10 @@ To change a graphic:
 3. Replace the matching arrays in `data/`, and update the lengths in `data/gfx.h` if
    they changed.
 
-Usenti names the arrays after the export file name. To keep the names that the code
-uses, tick **name** in the export dialog and type the name the arrays already have,
-for example `level1Background` for `level-1-background.bmp` (this gives
-`level1BackgroundTiles`, `level1BackgroundMap` and `level1BackgroundPal`).
+Usenti names the arrays after the export file name. Each BMP has the name of its
+arrays, so export it under the same name. For example, `level1Background.bmp`
+exported as `level1Background.c` gives `level1BackgroundTiles`, `level1BackgroundMap`
+and `level1BackgroundPal`.
 
 Usenti settings for background images:
 
@@ -174,11 +174,10 @@ Usenti settings for sprite images:
 
 ![Usenti settings for converting sprite images](readme-assets/sprite-export.png)
 
-The title screen logo (`title-screen-logo.bmp`, name `titleScreenLogo`) uses the
-sprite settings with three changes: **bpp 4**, **Pal num 16** and **Meta 8** (8x8
-tiles, for 64x64 sprites). The 256x64 image
-becomes four 64x64 sprites, one for each 64-pixel column. Each column of the image is
-the same column of the screen.
+The title screen logo (`titleScreenLogo.bmp`) uses the sprite settings with three
+changes: **bpp 4**, **Pal num 16** and **Meta 8** (8x8 tiles, for 64x64 sprites). The
+256x64 image becomes four 64x64 sprites, one for each 64-pixel column. Each column of
+the image is the same column of the screen.
 
 > Every BMP in `img/` gives the same picture as the shipped arrays, but the palette
 > order in some BMPs is different. A new export can put the same colors at different

@@ -20,7 +20,7 @@
 #define RUBY_WIN_TILE 640
 
 /* The "kenjasoft" logo: four 64x64 4bpp sprites side by side, one per 64-pixel
- * column of img/title-screen-logo.bmp (the image is 256 pixels wide, so the last
+ * column of img/titleScreenLogo.bmp (the image is 256 pixels wide, so the last
  * sprite runs past the right edge of the screen). Its tiles go right after the
  * 8bpp sprite tiles; its 16 colors go in OBJ palette bank 15, which the 8bpp
  * sprites do not use. */
