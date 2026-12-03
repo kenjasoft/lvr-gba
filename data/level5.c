@@ -1,6 +1,6 @@
 /*
  * Level 5 (Tome Tosser): 512x256 background (tiles, 64x32 map, palette) and 16x16 sprites.
- * Moved unchanged from the original LvR.c. Re-export the image to change it.
+ * Re-export the image to change it.
  */
 
 #include "gfx.h"

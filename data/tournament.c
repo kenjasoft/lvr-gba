@@ -1,6 +1,6 @@
 /*
  * Tournament screen: 64x64 Lapis and Ruby sprites (idle, lose, win).
- * Moved unchanged from the original LvR.c. Re-export the image to change it.
+ * Re-export the image to change it.
  */
 
 #include "gfx.h"

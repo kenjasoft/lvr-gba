@@ -2,10 +2,8 @@
  * Graphics data, exported from the images in img/ with Usenti (8bpp tiles;
  * the title screen logo uses 4bpp tiles).
  *
- * The arrays are the data the original game shipped with, except the title
- * screen logo: the "kenjasoft" logo replaces the original "q" logo. See the
- * "Graphics" section of README.md for how to replace one after editing an
- * image.
+ * See the "Graphics" section of README.md for how to replace an array after
+ * editing an image.
  */
 
 #ifndef LVR_GFX_H

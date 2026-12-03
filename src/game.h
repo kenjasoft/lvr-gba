@@ -57,8 +57,7 @@ void initPlayer(Player *player, OBJ_ATTR *objAttr, int x, int y, unsigned int ty
 
 /* ---- OBJ attributes ------------------------------------------------------------
  * All game sprites are 8bpp. OBJ_16 is a 16x16 sprite; OBJ_16_FLIPPED is the
- * same sprite mirrored horizontally. (The original code wrote the flipped form
- * as ATTR1_AFF_ID(40), which is the same value, 0x5000.)
+ * same sprite mirrored horizontally (ATTR1_HFLIP | ATTR1_SIZE_16, 0x5000).
  *
  * Most code adds the position to these flags (flags + x). That is only safe
  * for 0 <= x < 512: a negative x would borrow from the flag bits and clear

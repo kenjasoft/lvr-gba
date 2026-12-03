@@ -210,8 +210,6 @@ int level4(void)
                     else ++cloudsX[i];
                 }
             }
-            /* (The original looped i <= 12 here, one past the end of boards[];
-             * on hardware that extra write went to read-only BIOS memory.) */
             for (unsigned int i = 0; i < BOARD_COUNT; ++i) updateBoard(&boards[i]);
             updatePlayers();
             oam_copy(oam_mem, oamBuffer, 128);
