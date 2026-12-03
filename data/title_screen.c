@@ -1,6 +1,6 @@
 /*
  * Title screen: 8x8 background tile (grid paper), 64x64 letter/character sprites
- * (8bpp) and the "kenjasoft" logo (four 64x64 4bpp sprites, img/title-screen-logo.bmp).
+ * (8bpp) and the "kenjasoft" logo (four 64x64 4bpp sprites, img/titleScreenLogo.bmp).
  * Re-export the image to change it.
  */
 
