@@ -152,9 +152,7 @@ lvr-gba/
 
 The images in `img/` were converted to C arrays with
 [Usenti](https://www.coranac.com/projects/usenti/). The arrays are in `data/`, with
-one file per scene, exactly as the 2017 release shipped them. The one exception is
-the title screen logo: `title-screen-logo.bmp` ("kenjasoft") replaces the 2017 "q"
-logo, which is removed from `title-screen-sprite.bmp`.
+one file per scene.
 
 To change a graphic:
 
@@ -169,9 +167,11 @@ for example `level1Background` for `level-1-background.bmp` (this gives
 `level1BackgroundTiles`, `level1BackgroundMap` and `level1BackgroundPal`).
 
 Usenti settings for background images:
+
 ![Usenti settings for converting background images](readme-assets/background-export.png)
 
 Usenti settings for sprite images:
+
 ![Usenti settings for converting sprite images](readme-assets/sprite-export.png)
 
 The title screen logo (`title-screen-logo.bmp`, name `titleScreenLogo`) uses the
