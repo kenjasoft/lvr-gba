@@ -1,6 +1,9 @@
 # LvR
 
-![LvR screenshot](readme-assets/lvr-screenshot.png)
+<p>
+  <img src="readme-assets/lvr-title.png" alt="LvR title screen" width="360">&nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="readme-assets/lvr-tome-tosser.png" alt="Tome Tosser minigame" width="360">
+</p>
 
 A two-player minigame compilation for the Game Boy Advance, written in C with the
 [Tonc](https://www.coranac.com/tonc/text/) GBA library.
