@@ -1,7 +1,7 @@
 /*
  * LvR, a little two-player minigame compilation for the Game Boy Advance.
  *
- * Created by quisseh on 8/1/17.
+ * Created by kenjasoft on 8/1/17.
  *
  * game.h - state and types shared by every scene.
  */

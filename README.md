@@ -210,7 +210,9 @@ For more detail, run `make -C tools/regress run ROM=$PWD/LvR.gba ALLOW_LOAD=1 VE
 
 The images in `img/` were converted to C arrays with
 [Usenti](https://www.coranac.com/projects/usenti/). The arrays are in `data/`, with
-one file per scene, exactly as the 2017 release shipped them.
+one file per scene, exactly as the 2017 release shipped them. The one exception is
+the title screen logo: `title-screen-logo.bmp` ("kenjasoft") replaces the 2017 "q"
+logo, which is removed from `title-screen-sprite.bmp`.
 
 To change a graphic:
 
@@ -219,15 +221,27 @@ To change a graphic:
 3. Replace the matching arrays in `data/`, and update the lengths in `data/gfx.h` if
    they changed.
 
+Usenti names the arrays after the export file name. To keep the names that the code
+uses, tick **name** in the export dialog and type the name the arrays already have,
+for example `level1Background` for `level-1-background.bmp` (this gives
+`level1BackgroundTiles`, `level1BackgroundMap` and `level1BackgroundPal`).
+
 Usenti settings for background images:
 ![Usenti settings for converting background images](readme-assets/background-export.png)
 
 Usenti settings for sprite images:
 ![Usenti settings for converting sprite images](readme-assets/sprite-export.png)
 
-> Some BMPs in `img/` differ slightly from the shipped arrays. For example,
-> `titleScreenSprite.bmp` has two pixels whose color is not in the shipped palette.
-> Check the result in the harness before you replace an array.
+The title screen logo (`title-screen-logo.bmp`, name `titleScreenLogo`) uses the
+sprite settings with three changes: **bpp 4**, **Pal num 16** and **Meta 8** (8x8
+tiles, for 64x64 sprites). The 256x64 image
+becomes four 64x64 sprites, one for each 64-pixel column. Each column of the image is
+the same column of the screen.
+
+> Every BMP in `img/` gives the same picture as the shipped arrays, but the palette
+> order in some BMPs is different. A new export can give the same colors at different
+> palette indices, so `make regress` can report palette and VRAM differences that no
+> player can see. Check the result in the harness before you replace an array.
 
 ---
 
@@ -239,7 +253,9 @@ These may be useful if you use this project as a reference for your own GBA game
 
 - **Mode 0** (tiled backgrounds) with two layers. BG1 shows the level background:
   8bpp tiles and a 64x32-tile map (512x256 pixels). BG0 is the 4bpp text layer.
-- Sprites use **8bpp tiles and 1D mapping**. The game keeps a copy of OAM in RAM
+- Sprites use **8bpp tiles and 1D mapping**. The one exception is the title screen
+  logo: four 4bpp sprites whose tiles follow the 8bpp title sprites and whose colors
+  are in OBJ palette bank 15. The game keeps a copy of OAM in RAM
   (`oamBuffer[128]`) and copies it to OAM with `oam_copy` once per frame.
 - Sprites are hidden by setting `ATTR0_HIDE` in attr0.
 - Animations are laid out in the sprite sheet. Each object has a `startFrame` (the

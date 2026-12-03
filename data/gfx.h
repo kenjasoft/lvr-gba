@@ -1,7 +1,9 @@
 /*
- * Graphics data, exported from the images in img/ with Usenti (8bpp tiles).
+ * Graphics data, exported from the images in img/ with Usenti (8bpp tiles;
+ * the title screen logo uses 4bpp tiles).
  *
- * The arrays are the exact data the original game shipped with. See the
+ * The arrays are the data the original game shipped with, except the title
+ * screen logo: the "kenjasoft" logo replaces the original "q" logo. See the
  * "Graphics" section of README.md for how to replace one after editing an
  * image.
  */
@@ -18,6 +20,10 @@ extern const unsigned int titleScreenBackgroundPal[128];
 extern const unsigned int titleScreenSpriteTiles[6144];
 #define titleScreenSpritePalLen 512
 extern const unsigned int titleScreenSpritePal[128];
+#define titleScreenLogoTilesLen 8192
+extern const unsigned int titleScreenLogoTiles[2048];
+#define titleScreenLogoPalLen 32
+extern const unsigned int titleScreenLogoPal[8];
 
 /* data/level_select.c */
 #define levelSelectSpriteTilesLen 32768
