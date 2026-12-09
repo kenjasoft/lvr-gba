@@ -10,3 +10,5 @@ build/
 *.elf
 *.map
 *.sav
+
+.DS_store
