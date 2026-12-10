@@ -146,9 +146,11 @@ lvr-gba/
 │       └── tome_tosser.c      Level 5
 ├── data/                 Graphics as C arrays (tiles, maps, palettes) + gfx.h
 ├── img/                  The source images (BMP) for data/
+├── readme-assets/        Screenshots for this README
 ├── scripts/setup.sh      Toolchain setup
 ├── tools/
 │   └── toolchain/        Linker specs and system glue for the Arm toolchain
+├── LICENSE               The MIT license (code only; see License below)
 └── Makefile
 ```
 
@@ -258,6 +260,20 @@ These may be useful if you use this project as a reference for your own GBA game
 
 ---
 
+## Credits
+
+The game and its art are by kenjasoft.
+
+The game text uses the font that comes with tonclib, by Jasper Vijn (Cearn). The font
+is not in this repository; `scripts/setup.sh` downloads tonclib.
+
+---
+
 ## License
 
-This project is licensed under the **MIT License**. See the [LICENSE](LICENSE.md) file for more details.
+The code is under the MIT license. This covers `src/`, `data/gfx.h`, `scripts/`,
+`tools/`, the `Makefile`, and this README. See [LICENSE](LICENSE).
+
+The images in `img/`, the graphics arrays made from them in `data/` (every file except
+`data/gfx.h`), and the game screenshots in `readme-assets/` (`lvr-title.png` and
+`lvr-tome-tosser.png`) are © 2017 kenjasoft, all rights reserved.
