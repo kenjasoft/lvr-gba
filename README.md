@@ -8,6 +8,9 @@
 A two-player minigame compilation for the Game Boy Advance, written in C with the
 [Tonc](https://www.coranac.com/tonc/text/) GBA library.
 
+I first released LvR in 2017 under the name "quisseh". Copies of that version can
+still be found online under that name.
+
 ---
 
 ## Concept
